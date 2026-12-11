@@ -1,0 +1,205 @@
+import React, { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, MapPin, Package, Sprout, User } from 'lucide-react';
+import { SAMPLE_PLANTS } from '../utils/sampleData';
+import { useAuth } from '../context/AuthContext';
+
+export default function PlantDetailsPage() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const plant = SAMPLE_PLANTS.find((p) => p._id === id);
+
+  const [quantity, setQuantity] = useState(plant ? plant.minOrderQuantity : 1);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  if (!plant) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-stone-900 mb-2">Plant Listing Not Found</h1>
+        <Link to="/marketplace" className="text-emerald-700 font-semibold hover:underline">
+          Back to Marketplace
+        </Link>
+      </div>
+    );
+  }
+
+  const handleRequestSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!user) {
+      setError('Please login as a Buyer to send a purchase request.');
+      return;
+    }
+    if (user.role !== 'buyer') {
+      setError('Only Buyer accounts can send purchase requests.');
+      return;
+    }
+    const qty = Number(quantity);
+    if (!qty || qty < plant.minOrderQuantity) {
+      setError(`Minimum order quantity is ${plant.minOrderQuantity} ${plant.unit || 'kg'}.`);
+      return;
+    }
+    if (qty > plant.availableQuantity) {
+      setError(`Only ${plant.availableQuantity} ${plant.unit || 'kg'} available.`);
+      return;
+    }
+
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <Link
+        to="/marketplace"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-emerald-800 mb-6"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to Marketplace
+      </Link>
+
+      <div className="grid md:grid-cols-5 gap-8">
+        {/* Left details */}
+        <div className="md:col-span-3 bg-white rounded-2xl border border-stone-200 p-6 space-y-5">
+          <div className="h-56 rounded-xl bg-gradient-to-br from-emerald-50 to-stone-100 flex items-center justify-center relative">
+            <Sprout className="w-16 h-16 text-emerald-700/70" />
+            {plant.isDemo && (
+              <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-white">
+                Demo Data
+              </span>
+            )}
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                {plant.availability}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+                {plant.condition} • {plant.plantPart}
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold text-stone-900">{plant.plantName}</h1>
+            {plant.botanicalName && (
+              <p className="text-sm italic text-stone-500">{plant.botanicalName}</p>
+            )}
+          </div>
+
+          <p className="text-sm text-stone-700 leading-relaxed">{plant.description}</p>
+
+          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-stone-100 text-sm">
+            <div>
+              <p className="text-xs text-stone-500">Price per Unit</p>
+              <p className="text-xl font-bold text-emerald-800">
+                ₹{plant.pricePerUnit} / {plant.unit || 'kg'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-stone-500">Available Stock</p>
+              <p className="font-semibold text-stone-900">
+                {plant.availableQuantity} {plant.unit || 'kg'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 text-stone-700">
+              <Package className="w-4 h-4 text-emerald-700" />
+              MOQ: {plant.minOrderQuantity} {plant.unit || 'kg'}
+            </div>
+            <div className="flex items-center gap-1.5 text-stone-700">
+              <MapPin className="w-4 h-4 text-emerald-700" />
+              {plant.location}
+            </div>
+          </div>
+
+          {/* Supplier info */}
+          <div className="bg-stone-50 rounded-xl p-4 border border-stone-200">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
+              Supplier Details
+            </h2>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <User className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-stone-900">{plant.supplier?.name}</p>
+                <p className="text-xs text-stone-600">{plant.supplier?.location}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Purchase Request form */}
+        <div className="md:col-span-2">
+          <div className="bg-white rounded-2xl border border-stone-200 p-6 sticky top-24">
+            <h2 className="text-lg font-bold text-stone-900 mb-1">Send Purchase Request</h2>
+            <p className="text-xs text-stone-500 mb-4">
+              Request bulk supply directly from the grower.
+            </p>
+
+            {submitted ? (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm space-y-2">
+                <p className="font-semibold">Purchase request validated (Demo Preview)!</p>
+                <p className="text-xs">
+                  Requested {quantity} {plant.unit || 'kg'} of {plant.plantName}. Live API
+                  submission will be active in Milestone 5.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleRequestSubmit} className="space-y-4">
+                {error && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                    {error}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Quantity ({plant.unit || 'kg'})
+                  </label>
+                  <input
+                    type="number"
+                    min={plant.minOrderQuantity}
+                    max={plant.availableQuantity || undefined}
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Message to Supplier
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Mention delivery district, packaging preference, or quality questions..."
+                    className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+
+                <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-sm">
+                  <span className="text-stone-600">Estimated Total</span>
+                  <span className="font-bold text-emerald-800">
+                    ₹{(Number(quantity) || 0) * plant.pricePerUnit}
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={plant.availability === 'Out of Stock'}
+                  className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-semibold text-sm hover:bg-emerald-800 disabled:bg-stone-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  {plant.availability === 'Out of Stock' ? 'Out of Stock' : 'Send Request'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
