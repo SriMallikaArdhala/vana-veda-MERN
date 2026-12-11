@@ -4,8 +4,9 @@ import { Bell, Leaf, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
-  const { user, logout, unreadCount } = useAuth();
+  const { user, logout, notifications, unreadCount, markAllRead } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
 
   const dashboardPath = user
@@ -19,6 +20,7 @@ export default function Navbar() {
   const handleLogout = () => {
     logout();
     setMobileOpen(false);
+    setNotifOpen(false);
     navigate('/');
   };
 
@@ -44,7 +46,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop navigation */}
         <nav className="hidden md:flex items-center gap-2">
           <NavLink to="/" end className={linkClass}>
             Home
@@ -59,22 +60,58 @@ export default function Navbar() {
           )}
         </nav>
 
-        {/* Right actions */}
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              <Link
-                to={dashboardPath}
-                className="relative p-2 rounded-lg text-stone-600 hover:bg-stone-100"
-                title="Notifications"
-              >
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-                    {unreadCount}
-                  </span>
+              <div className="relative">
+                <button
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  className="relative p-2 rounded-lg text-stone-600 hover:bg-stone-100 cursor-pointer"
+                  title="Notifications"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-lg border border-stone-200 overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between">
+                      <span className="text-xs font-bold text-stone-800 uppercase">
+                        Notifications
+                      </span>
+                      {unreadCount > 0 && (
+                        <button
+                          onClick={markAllRead}
+                          className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-stone-100">
+                      {notifications.length === 0 ? (
+                        <p className="p-4 text-xs text-stone-500 text-center">
+                          No notifications yet.
+                        </p>
+                      ) : (
+                        notifications.map((n, idx) => (
+                          <div
+                            key={n._id || idx}
+                            className={`p-3 text-xs ${n.isRead ? 'bg-white' : 'bg-emerald-50/60'}`}
+                          >
+                            <p className="text-stone-800">{n.message}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
                 )}
-              </Link>
+              </div>
+
               <div className="text-right leading-tight">
                 <p className="text-sm font-semibold text-stone-800">{user.name}</p>
                 <p className="text-[11px] uppercase tracking-wide text-emerald-700 font-semibold">
@@ -107,7 +144,6 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
         <button
           onClick={() => setMobileOpen((prev) => !prev)}
           className="md:hidden p-2 rounded-lg text-stone-700 hover:bg-stone-100"
@@ -117,7 +153,6 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="md:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-2">
           <NavLink to="/" end className={linkClass} onClick={() => setMobileOpen(false)}>
@@ -137,7 +172,7 @@ export default function Navbar() {
                 className={linkClass}
                 onClick={() => setMobileOpen(false)}
               >
-                Dashboard ({user.role})
+                Dashboard ({user.role}) {unreadCount > 0 ? `• ${unreadCount} new` : ''}
               </NavLink>
               <button
                 onClick={handleLogout}

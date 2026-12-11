@@ -1,6 +1,7 @@
 const PurchaseRequest = require('../models/PurchaseRequest');
 const Listing = require('../models/Listing');
 const Order = require('../models/Order');
+const { sendNotification } = require('../sockets/socketHandler');
 
 // POST /api/requests — Buyer sends purchase request
 const createPurchaseRequest = async (req, res) => {
@@ -41,6 +42,12 @@ const createPurchaseRequest = async (req, res) => {
       supplier: listing.supplier,
       quantity: qty,
       message: message || '',
+    });
+
+    await sendNotification(req.app.get('io'), {
+      userId: listing.supplier,
+      type: 'NEW_REQUEST',
+      message: `New purchase request from ${req.user.name} for ${qty} ${listing.unit} of ${listing.plantName}`,
     });
 
     res.status(201).json({ success: true, purchaseRequest });
@@ -104,6 +111,11 @@ const respondToRequest = async (req, res) => {
     if (action === 'reject') {
       purchaseRequest.status = 'rejected';
       await purchaseRequest.save();
+      await sendNotification(req.app.get('io'), {
+        userId: purchaseRequest.buyer,
+        type: 'REQUEST_REJECTED',
+        message: `Your purchase request for ${purchaseRequest.quantity} kg was rejected by the supplier.`,
+      });
       return res.status(200).json({ success: true, purchaseRequest });
     }
 
@@ -138,6 +150,12 @@ const respondToRequest = async (req, res) => {
       quantity: purchaseRequest.quantity,
       totalPrice: purchaseRequest.quantity * listing.pricePerUnit,
       status: 'Confirmed',
+    });
+
+    await sendNotification(req.app.get('io'), {
+      userId: purchaseRequest.buyer,
+      type: 'REQUEST_ACCEPTED',
+      message: `Your purchase request for ${purchaseRequest.quantity} ${listing.unit} of ${listing.plantName} was accepted!`,
     });
 
     res.status(200).json({ success: true, purchaseRequest, order });

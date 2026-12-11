@@ -1,4 +1,5 @@
 const Order = require('../models/Order');
+const { sendNotification } = require('../sockets/socketHandler');
 
 const ALLOWED_TRANSITIONS = {
   Confirmed: ['Packed'],
@@ -55,6 +56,12 @@ const updateOrderStatus = async (req, res) => {
 
     order.status = status;
     await order.save();
+
+    await sendNotification(req.app.get('io'), {
+      userId: order.buyer,
+      type: 'ORDER_STATUS',
+      message: `Your order for ${order.plantName} (${order.quantity} kg) is now ${status}.`,
+    });
 
     res.status(200).json({ success: true, order });
   } catch (error) {

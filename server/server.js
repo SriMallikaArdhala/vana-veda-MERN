@@ -1,11 +1,15 @@
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { Server } = require('socket.io');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const listingRoutes = require('./routes/listingRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const { initSocket } = require('./sockets/socketHandler');
 
 // Load environment variables from .env file
 dotenv.config();
@@ -14,11 +18,25 @@ dotenv.config();
 connectDB();
 
 const app = express();
+const httpServer = http.createServer(app);
+
+const clientOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// Attach Socket.IO to the HTTP server for real-time notifications
+const io = new Server(httpServer, {
+  cors: {
+    origin: clientOrigin,
+    credentials: true,
+  },
+});
+
+initSocket(io);
+app.set('io', io);
 
 // Middleware: allow frontend requests (CORS) and parse JSON request bodies
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: clientOrigin,
     credentials: true,
   })
 );
@@ -38,9 +56,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/listings', listingRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
   console.log(`VanaVeda server running on http://localhost:${PORT}`);
 });
