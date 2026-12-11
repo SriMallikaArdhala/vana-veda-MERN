@@ -4,6 +4,8 @@ const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const listingRoutes = require('./routes/listingRoutes');
+const requestRoutes = require('./routes/requestRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 
 // Load environment variables from .env file
 dotenv.config();
@@ -16,7 +18,7 @@ const app = express();
 // Middleware: allow frontend requests (CORS) and parse JSON request bodies
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5000'.replace('5000', '5173'),
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
   })
 );
@@ -34,6 +36,8 @@ app.get('/api/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/listings', listingRoutes);
+app.use('/api/requests', requestRoutes);
+app.use('/api/orders', orderRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { AP_LOCATIONS, PLANT_PARTS } from '../utils/sampleData';
@@ -18,29 +18,43 @@ const EMPTY_FORM = {
   imageUrl: '',
 };
 
+const NEXT_ORDER_STATUS = {
+  Confirmed: 'Packed',
+  Packed: 'Dispatched',
+  Dispatched: 'Delivered',
+};
+
 export default function SupplierDashboard() {
   const { user } = useAuth();
   const [listings, setListings] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const loadMyListings = async () => {
+  const loadDashboard = async () => {
     try {
       setLoading(true);
-      const { data } = await api.get('/listings/mine');
-      setListings(data.listings || []);
+      const [listingsRes, requestsRes, ordersRes] = await Promise.all([
+        api.get('/listings/mine'),
+        api.get('/requests/supplier'),
+        api.get('/orders/supplier'),
+      ]);
+      setListings(listingsRes.data.listings || []);
+      setRequests(requestsRes.data.requests || []);
+      setOrders(ordersRes.data.orders || []);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not load your listings.');
+      setError(err.response?.data?.message || 'Could not load supplier dashboard.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMyListings();
+    loadDashboard();
   }, []);
 
   const handleSave = async (e) => {
@@ -97,13 +111,33 @@ export default function SupplierDashboard() {
     }
   };
 
+  const handleRespondRequest = async (requestId, action) => {
+    setError('');
+    try {
+      await api.put(`/requests/${requestId}/respond`, { action });
+      await loadDashboard();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update purchase request.');
+    }
+  };
+
+  const handleAdvanceOrder = async (orderId, nextStatus) => {
+    setError('');
+    try {
+      const { data } = await api.put(`/orders/${orderId}/status`, { status: nextStatus });
+      setOrders((prev) => prev.map((o) => (o._id === orderId ? data.order : o)));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update order status.');
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Supplier Dashboard</h1>
           <p className="text-sm text-stone-600">
-            Welcome, {user?.name}. Manage your medicinal plant listings and buyer orders.
+            Welcome, {user?.name}. Manage your medicinal plant listings, requests, and orders.
           </p>
         </div>
         <button
@@ -290,6 +324,7 @@ export default function SupplierDashboard() {
         </form>
       )}
 
+      {/* Own Listings */}
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
           <h2 className="font-bold text-stone-900">Your Plant Listings</h2>
@@ -353,6 +388,142 @@ export default function SupplierDashboard() {
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Incoming Purchase Requests */}
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <h2 className="font-bold text-stone-900">Incoming Buyer Purchase Requests</h2>
+          <span className="text-xs text-stone-500">{requests.length} requests</span>
+        </div>
+        {requests.length === 0 ? (
+          <div className="p-8 text-center text-sm text-stone-500">
+            No buyer purchase requests yet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
+                <tr>
+                  <th className="px-6 py-3">Buyer</th>
+                  <th className="px-6 py-3">Plant</th>
+                  <th className="px-6 py-3">Quantity</th>
+                  <th className="px-6 py-3">Message</th>
+                  <th className="px-6 py-3">Status</th>
+                  <th className="px-6 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {requests.map((req) => (
+                  <tr key={req._id}>
+                    <td className="px-6 py-4">
+                      <p className="font-semibold text-stone-900">{req.buyer?.name}</p>
+                      <p className="text-xs text-stone-500">{req.buyer?.location}</p>
+                    </td>
+                    <td className="px-6 py-4 font-medium text-stone-800">
+                      {req.listing?.plantName}
+                    </td>
+                    <td className="px-6 py-4">{req.quantity} kg</td>
+                    <td className="px-6 py-4 text-xs text-stone-600 max-w-xs">
+                      {req.message || '—'}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                          req.status === 'accepted'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : req.status === 'rejected'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      {req.status === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => handleRespondRequest(req._id, 'accept')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Accept
+                          </button>
+                          <button
+                            onClick={() => handleRespondRequest(req._id, 'reject')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" /> Reject
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Orders */}
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <h2 className="font-bold text-stone-900">Confirmed Orders</h2>
+          <span className="text-xs text-stone-500">{orders.length} orders</span>
+        </div>
+        {orders.length === 0 ? (
+          <div className="p-8 text-center text-sm text-stone-500">
+            Accepted purchase requests will appear here as orders.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
+                <tr>
+                  <th className="px-6 py-3">Buyer</th>
+                  <th className="px-6 py-3">Plant</th>
+                  <th className="px-6 py-3">Qty / Total</th>
+                  <th className="px-6 py-3">Status</th>
+                  <th className="px-6 py-3 text-right">Update</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {orders.map((order) => {
+                  const nextStatus = NEXT_ORDER_STATUS[order.status];
+                  return (
+                    <tr key={order._id}>
+                      <td className="px-6 py-4 font-semibold text-stone-900">
+                        {order.buyer?.name}
+                      </td>
+                      <td className="px-6 py-4">{order.plantName}</td>
+                      <td className="px-6 py-4">
+                        {order.quantity} kg • <strong>₹{order.totalPrice}</strong>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                          {order.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {nextStatus ? (
+                          <button
+                            onClick={() => handleAdvanceOrder(order._id, nextStatus)}
+                            className="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer"
+                          >
+                            Mark as {nextStatus}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-stone-400">Completed</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
