@@ -9,6 +9,7 @@ const listingRoutes = require('./routes/listingRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const { initSocket } = require('./sockets/socketHandler');
 
 // Load environment variables from .env file
@@ -57,6 +58,7 @@ app.use('/api/listings', listingRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 const PORT = process.env.PORT || 5000;
 
