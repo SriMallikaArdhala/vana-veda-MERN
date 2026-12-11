@@ -1,18 +1,52 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, Package, Sprout, User } from 'lucide-react';
+import api from '../services/api';
 import { SAMPLE_PLANTS } from '../utils/sampleData';
 import { useAuth } from '../context/AuthContext';
 
 export default function PlantDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const plant = SAMPLE_PLANTS.find((p) => p._id === id);
 
-  const [quantity, setQuantity] = useState(plant ? plant.minOrderQuantity : 1);
+  const [plant, setPlant] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const fetchPlant = async () => {
+      try {
+        setLoading(true);
+        if (id.startsWith('demo-')) {
+          const demo = SAMPLE_PLANTS.find((p) => p._id === id) || null;
+          setPlant(demo);
+          if (demo) setQuantity(demo.minOrderQuantity);
+          return;
+        }
+        const { data } = await api.get(`/listings/${id}`);
+        setPlant(data.listing);
+        setQuantity(data.listing.minOrderQuantity);
+      } catch {
+        setPlant(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPlant();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center text-stone-500">
+        Loading plant details...
+      </div>
+    );
+  }
 
   if (!plant) {
     return (
@@ -25,7 +59,7 @@ export default function PlantDetailsPage() {
     );
   }
 
-  const handleRequestSubmit = (e) => {
+  const handleRequestSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -47,7 +81,21 @@ export default function PlantDetailsPage() {
       return;
     }
 
-    setSubmitted(true);
+    if (plant.isDemo) {
+      setSubmitted(true);
+      return;
+    }
+
+    try {
+      await api.post('/requests', {
+        listingId: plant._id,
+        quantity: qty,
+        message,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not send purchase request.');
+    }
   };
 
   return (
@@ -61,10 +109,17 @@ export default function PlantDetailsPage() {
       </Link>
 
       <div className="grid md:grid-cols-5 gap-8">
-        {/* Left details */}
         <div className="md:col-span-3 bg-white rounded-2xl border border-stone-200 p-6 space-y-5">
-          <div className="h-56 rounded-xl bg-gradient-to-br from-emerald-50 to-stone-100 flex items-center justify-center relative">
-            <Sprout className="w-16 h-16 text-emerald-700/70" />
+          <div className="h-56 rounded-xl bg-gradient-to-br from-emerald-50 to-stone-100 flex items-center justify-center relative overflow-hidden">
+            {plant.imageUrl ? (
+              <img
+                src={plant.imageUrl}
+                alt={plant.plantName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Sprout className="w-16 h-16 text-emerald-700/70" />
+            )}
             {plant.isDemo && (
               <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-white">
                 Demo Data
@@ -112,7 +167,6 @@ export default function PlantDetailsPage() {
             </div>
           </div>
 
-          {/* Supplier info */}
           <div className="bg-stone-50 rounded-xl p-4 border border-stone-200">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
               Supplier Details
@@ -129,7 +183,6 @@ export default function PlantDetailsPage() {
           </div>
         </div>
 
-        {/* Right Purchase Request form */}
         <div className="md:col-span-2">
           <div className="bg-white rounded-2xl border border-stone-200 p-6 sticky top-24">
             <h2 className="text-lg font-bold text-stone-900 mb-1">Send Purchase Request</h2>
@@ -139,11 +192,17 @@ export default function PlantDetailsPage() {
 
             {submitted ? (
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm space-y-2">
-                <p className="font-semibold">Purchase request validated (Demo Preview)!</p>
+                <p className="font-semibold">Purchase request sent!</p>
                 <p className="text-xs">
-                  Requested {quantity} {plant.unit || 'kg'} of {plant.plantName}. Live API
-                  submission will be active in Milestone 5.
+                  Requested {quantity} {plant.unit || 'kg'} of {plant.plantName}. Track its
+                  status from your Buyer Dashboard.
                 </p>
+                <Link
+                  to="/buyer"
+                  className="inline-block text-xs font-semibold text-emerald-800 underline"
+                >
+                  Go to Buyer Dashboard
+                </Link>
               </div>
             ) : (
               <form onSubmit={handleRequestSubmit} className="space-y-4">

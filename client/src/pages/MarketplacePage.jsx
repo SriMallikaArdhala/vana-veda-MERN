@@ -1,16 +1,44 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import PlantCard from '../components/PlantCard';
+import api from '../services/api';
 import { AP_LOCATIONS, SAMPLE_PLANTS } from '../utils/sampleData';
 
 export default function MarketplacePage() {
+  const [plants, setPlants] = useState([]);
+  const [usingDemo, setUsingDemo] = useState(false);
+  const [loading, setLoading] = useState(true);
+
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState('');
   const [availability, setAvailability] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
+  useEffect(() => {
+    const fetchListings = async () => {
+      try {
+        setLoading(true);
+        const { data } = await api.get('/listings');
+        if (data.listings && data.listings.length > 0) {
+          setPlants(data.listings);
+          setUsingDemo(false);
+        } else {
+          setPlants(SAMPLE_PLANTS);
+          setUsingDemo(true);
+        }
+      } catch {
+        setPlants(SAMPLE_PLANTS);
+        setUsingDemo(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, []);
+
   const filteredPlants = useMemo(() => {
-    return SAMPLE_PLANTS.filter((plant) => {
+    return plants.filter((plant) => {
       const matchesName =
         !search.trim() ||
         plant.plantName.toLowerCase().includes(search.toLowerCase()) ||
@@ -20,7 +48,7 @@ export default function MarketplacePage() {
       const matchesPrice = !maxPrice || plant.pricePerUnit <= Number(maxPrice);
       return matchesName && matchesLocation && matchesAvailability && matchesPrice;
     });
-  }, [search, location, availability, maxPrice]);
+  }, [plants, search, location, availability, maxPrice]);
 
   const resetFilters = () => {
     setSearch('');
@@ -34,9 +62,14 @@ export default function MarketplacePage() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-stone-900">Medicinal Plant Marketplace</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Discover raw medicinal herbs directly from Andhra Pradesh suppliers. (Currently showing
-          Demo Data until connected to MongoDB.)
+          Discover raw medicinal herbs directly from Andhra Pradesh suppliers.
         </p>
+        {usingDemo && (
+          <div className="mt-3 inline-block px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+            Showing labeled <strong>Demo Data</strong>. Real listings added by suppliers will
+            appear here automatically.
+          </div>
+        )}
       </div>
 
       {/* Search & Filter Bar */}
@@ -90,7 +123,6 @@ export default function MarketplacePage() {
               type="button"
               onClick={resetFilters}
               className="px-3 py-2.5 text-xs font-semibold rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-100 shrink-0 cursor-pointer"
-              title="Reset filters"
             >
               Reset
             </button>
@@ -106,7 +138,11 @@ export default function MarketplacePage() {
         </span>
       </div>
 
-      {filteredPlants.length === 0 ? (
+      {loading ? (
+        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-stone-500">
+          Loading medicinal plant listings...
+        </div>
+      ) : filteredPlants.length === 0 ? (
         <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-stone-500">
           No medicinal plants matched your filters. Try clearing your search or filters.
         </div>

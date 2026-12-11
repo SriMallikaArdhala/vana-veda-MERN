@@ -1,56 +1,100 @@
-import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { AP_LOCATIONS, PLANT_PARTS, SAMPLE_PLANTS } from '../utils/sampleData';
+import api from '../services/api';
+import { AP_LOCATIONS, PLANT_PARTS } from '../utils/sampleData';
+
+const EMPTY_FORM = {
+  plantName: '',
+  botanicalName: '',
+  description: '',
+  plantPart: 'Root',
+  condition: 'Dried',
+  availableQuantity: '',
+  pricePerUnit: '',
+  minOrderQuantity: '',
+  location: AP_LOCATIONS[0],
+  availability: 'In Stock',
+  imageUrl: '',
+};
 
 export default function SupplierDashboard() {
   const { user } = useAuth();
-  const [listings, setListings] = useState(SAMPLE_PLANTS.slice(0, 2));
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const [form, setForm] = useState({
-    plantName: '',
-    botanicalName: '',
-    description: '',
-    plantPart: 'Root',
-    condition: 'Dried',
-    availableQuantity: '',
-    pricePerUnit: '',
-    minOrderQuantity: '',
-    location: AP_LOCATIONS[0],
-    availability: 'In Stock',
-  });
-
-  const handleAdd = (e) => {
-    e.preventDefault();
-    const newItem = {
-      ...form,
-      _id: `demo-${Date.now()}`,
-      isDemo: true,
-      availableQuantity: Number(form.availableQuantity),
-      pricePerUnit: Number(form.pricePerUnit),
-      minOrderQuantity: Number(form.minOrderQuantity),
-      unit: 'kg',
-      approvalStatus: 'pending',
-    };
-    setListings((prev) => [newItem, ...prev]);
-    setShowForm(false);
-    setForm({
-      plantName: '',
-      botanicalName: '',
-      description: '',
-      plantPart: 'Root',
-      condition: 'Dried',
-      availableQuantity: '',
-      pricePerUnit: '',
-      minOrderQuantity: '',
-      location: AP_LOCATIONS[0],
-      availability: 'In Stock',
-    });
+  const loadMyListings = async () => {
+    try {
+      setLoading(true);
+      const { data } = await api.get('/listings/mine');
+      setListings(data.listings || []);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load your listings.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDelete = (id) => {
-    setListings((prev) => prev.filter((item) => item._id !== id));
+  useEffect(() => {
+    loadMyListings();
+  }, []);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const payload = {
+        ...form,
+        availableQuantity: Number(form.availableQuantity),
+        pricePerUnit: Number(form.pricePerUnit),
+        minOrderQuantity: Number(form.minOrderQuantity),
+      };
+
+      if (editingId) {
+        const { data } = await api.put(`/listings/${editingId}`, payload);
+        setListings((prev) => prev.map((item) => (item._id === editingId ? data.listing : item)));
+      } else {
+        const { data } = await api.post('/listings', payload);
+        setListings((prev) => [data.listing, ...prev]);
+      }
+
+      setShowForm(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to save listing.');
+    }
+  };
+
+  const startEdit = (item) => {
+    setEditingId(item._id);
+    setForm({
+      plantName: item.plantName,
+      botanicalName: item.botanicalName || '',
+      description: item.description,
+      plantPart: item.plantPart,
+      condition: item.condition,
+      availableQuantity: item.availableQuantity,
+      pricePerUnit: item.pricePerUnit,
+      minOrderQuantity: item.minOrderQuantity,
+      location: item.location,
+      availability: item.availability,
+      imageUrl: item.imageUrl || '',
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await api.delete(`/listings/${id}`);
+      setListings((prev) => prev.filter((item) => item._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete listing.');
+    }
   };
 
   return (
@@ -63,7 +107,11 @@ export default function SupplierDashboard() {
           </p>
         </div>
         <button
-          onClick={() => setShowForm((s) => !s)}
+          onClick={() => {
+            setEditingId(null);
+            setForm(EMPTY_FORM);
+            setShowForm((s) => !s);
+          }}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -71,10 +119,15 @@ export default function SupplierDashboard() {
         </button>
       </div>
 
-      {/* Add listing form */}
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <form
-          onSubmit={handleAdd}
+          onSubmit={handleSave}
           className="bg-white rounded-2xl border border-stone-200 p-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
           <div>
@@ -137,7 +190,7 @@ export default function SupplierDashboard() {
             </label>
             <input
               type="number"
-              min="1"
+              min="0"
               required
               value={form.availableQuantity}
               onChange={(e) => setForm({ ...form, availableQuantity: e.target.value })}
@@ -202,6 +255,19 @@ export default function SupplierDashboard() {
           </div>
 
           <div className="sm:col-span-2 lg:col-span-3">
+            <label className="block text-xs font-semibold text-stone-700 mb-1">
+              Image URL (Optional)
+            </label>
+            <input
+              type="url"
+              value={form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              placeholder="https://example.com/plant.jpg"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+            />
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3">
             <label className="block text-xs font-semibold text-stone-700 mb-1">Description *</label>
             <textarea
               rows="2"
@@ -218,72 +284,79 @@ export default function SupplierDashboard() {
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 cursor-pointer"
             >
-              Save Listing
+              {editingId ? 'Update Listing' : 'Save Listing'}
             </button>
           </div>
         </form>
       )}
 
-      {/* Own Listings Table */}
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
-          <h2 className="font-bold text-stone-900">Your Plant Listings (Demo Preview)</h2>
+          <h2 className="font-bold text-stone-900">Your Plant Listings</h2>
           <span className="text-xs text-stone-500">{listings.length} items</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500">
-              <tr>
-                <th className="px-6 py-3">Plant</th>
-                <th className="px-6 py-3">Location</th>
-                <th className="px-6 py-3">Price</th>
-                <th className="px-6 py-3">Stock / MOQ</th>
-                <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {listings.map((item) => (
-                <tr key={item._id}>
-                  <td className="px-6 py-4 font-semibold text-stone-900">
-                    {item.plantName}
-                    <span className="block text-xs font-normal text-stone-500">
-                      {item.plantPart} • {item.condition}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-stone-600">{item.location}</td>
-                  <td className="px-6 py-4 font-semibold text-emerald-800">₹{item.pricePerUnit}/kg</td>
-                  <td className="px-6 py-4 text-stone-600">
-                    {item.availableQuantity} kg (MOQ {item.minOrderQuantity})
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                      {item.availability}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <button
-                      onClick={() => handleDelete(item._id)}
-                      className="text-rose-600 hover:text-rose-800 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
-                      title="Delete listing"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
+        {loading ? (
+          <div className="p-8 text-center text-sm text-stone-500">Loading your listings...</div>
+        ) : listings.length === 0 ? (
+          <div className="p-8 text-center text-sm text-stone-500">
+            You have not added any plant listings yet. Click &ldquo;Add Plant Listing&rdquo; above!
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
+                <tr>
+                  <th className="px-6 py-3">Plant</th>
+                  <th className="px-6 py-3">Location</th>
+                  <th className="px-6 py-3">Price</th>
+                  <th className="px-6 py-3">Stock / MOQ</th>
+                  <th className="px-6 py-3">Status</th>
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Purchase requests & Orders preview */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-6">
-        <h2 className="font-bold text-stone-900 mb-2">Incoming Buyer Purchase Requests</h2>
-        <p className="text-sm text-stone-500">
-          Real-time buyer requests and order status updates will appear here once connected to the
-          backend in Milestone 5.
-        </p>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {listings.map((item) => (
+                  <tr key={item._id}>
+                    <td className="px-6 py-4 font-semibold text-stone-900">
+                      {item.plantName}
+                      <span className="block text-xs font-normal text-stone-500">
+                        {item.plantPart} • {item.condition}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-stone-600">{item.location}</td>
+                    <td className="px-6 py-4 font-semibold text-emerald-800">
+                      ₹{item.pricePerUnit}/kg
+                    </td>
+                    <td className="px-6 py-4 text-stone-600">
+                      {item.availableQuantity} kg (MOQ {item.minOrderQuantity})
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                        {item.availability}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-1">
+                      <button
+                        onClick={() => startEdit(item)}
+                        className="text-stone-600 hover:text-emerald-800 p-1.5 rounded-lg hover:bg-stone-100 cursor-pointer"
+                        title="Edit listing"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(item._id)}
+                        className="text-rose-600 hover:text-rose-800 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
+                        title="Delete listing"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
