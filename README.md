@@ -1,16 +1,203 @@
 # VanaVeda – Medicinal Plant Marketplace (MERN Stack)
 
-A B2B/B2C medicinal plant marketplace connecting farmers, collectors, and wholesale suppliers in Andhra Pradesh with Ayurvedic businesses, medicine manufacturers, clinics, and small buyers.
+**Frigga Cloud Labs Software Developer Intern Assessment**
 
-> **Status:** Initial project setup (Milestone 1). Full documentation will be completed in the final milestone.
+VanaVeda is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) marketplace connecting medicinal plant farmers, collectors, and wholesale suppliers in **Andhra Pradesh** directly with Ayurvedic businesses, medicine manufacturers, clinics, and small buyers.
 
-## Tech Stack
-- **Frontend:** React.js, Tailwind CSS, Vite
-- **Backend:** Node.js, Express.js
+---
+
+## 1. Problem Statement & Proposed Solution
+
+### Problem
+Small medicinal plant growers and collectors in rural Andhra Pradesh (e.g., Anantapur, Chittoor, Araku/Visakhapatnam, Guntur, Kurnool, East Godavari) often lack direct digital access to Ayurvedic clinics and manufacturers. Buyers also struggle to discover verified stock, minimum order quantities (MOQ), and transparent pricing.
+
+### Proposed Solution
+VanaVeda provides a role-based web platform where:
+- **Suppliers** list medicinal plants with botanical name, plant part, fresh/dried condition, price per kg, MOQ, available quantity, and district.
+- **Buyers** search and filter listings, inspect supplier details, send purchase requests, and track order fulfillment.
+- **Admins** moderate listings (approve/reject) and review reported listings.
+- **Socket.IO** delivers real-time notifications when purchase requests are created, accepted/rejected, or when order statuses change.
+
+---
+
+## 2. Features & User Roles
+
+| Role | Capabilities |
+| :--- | :--- |
+| **Supplier** | Register/login, add/edit/delete own plant listings, manage stock & availability, accept/reject buyer purchase requests, update order status (`Confirmed` → `Packed` → `Dispatched` → `Delivered`). |
+| **Buyer** | Register/login, browse & search marketplace, filter by location, availability & max price, send purchase requests (validated against MOQ & stock), track request status & order history. |
+| **Admin** | View registered users & all listings, approve or reject listings, review and dismiss/reject reported listings. *(Admin accounts cannot be self-registered.)* |
+
+---
+
+## 3. Technology Stack
+
+- **Frontend:** React.js (Vite), Tailwind CSS, React Router, Axios, Lucide Icons, Socket.IO Client
+- **Backend:** Node.js, Express.js, Socket.IO
 - **Database:** MongoDB Atlas & Mongoose
-- **Auth:** JWT & bcryptjs
-- **Real-time:** Socket.IO (notifications)
+- **Authentication:** JSON Web Tokens (JWT) & `bcryptjs` password hashing
 
-## Folder Structure
-- `client/` – React frontend
-- `server/` – Express backend
+---
+
+## 4. Architecture Diagram
+
+```mermaid
+flowchart LR
+    Client["React + Tailwind Frontend (Vite)"] -->|REST API + JWT| Server["Express.js REST Server"]
+    Client <-->|WebSocket Events| Socket["Socket.IO Server"]
+    Server --> Socket
+    Server -->|Mongoose ODM| DB[("MongoDB Atlas")]
+```
+
+---
+
+## 5. Database Design (MongoDB Collections)
+
+1. **`users`**: `name`, `email` (unique), `password` (bcrypt hash), `role` (`supplier` | `buyer` | `admin`), `location`, `phone`, `timestamps`
+2. **`listings`**: `supplier` (ref `User`), `plantName`, `botanicalName`, `description`, `plantPart`, `condition` (`Fresh` | `Dried`), `availableQuantity`, `unit`, `pricePerUnit`, `minOrderQuantity`, `location`, `availability`, `imageUrl`, `approvalStatus`, `reported`, `reportReason`, `timestamps`
+3. **`purchaseRequests`**: `listing` (ref `Listing`), `buyer` (ref `User`), `supplier` (ref `User`), `quantity`, `message`, `status` (`pending` | `accepted` | `rejected`), `timestamps`
+4. **`orders`**: `purchaseRequest` (ref `PurchaseRequest`), `listing` (ref `Listing`), `buyer` (ref `User`), `supplier` (ref `User`), `plantName`, `quantity`, `totalPrice`, `status` (`Confirmed` | `Packed` | `Dispatched` | `Delivered`), `timestamps`
+5. **`notifications`**: `user` (ref `User`), `type`, `message`, `isRead`, `timestamps`
+
+---
+
+## 6. Folder Structure
+
+```text
+vanavedaproject/
+├── client/
+│   ├── src/
+│   │   ├── components/       # Navbar, PlantCard, ProtectedRoute
+│   │   ├── context/          # AuthContext (JWT + Socket.IO notifications)
+│   │   ├── layouts/          # MainLayout
+│   │   ├── pages/            # Landing, Marketplace, PlantDetails, Login, Register, Dashboards
+│   │   ├── services/         # Axios instance with JWT interceptor
+│   │   └── utils/            # Sample AP demo data & constants
+│   ├── .env.example
+│   └── package.json
+├── server/
+│   ├── config/               # db.js (MongoDB Atlas connection)
+│   ├── controllers/          # auth, listing, request, order, notification, admin
+│   ├── middleware/           # authMiddleware (protect, authorizeRoles)
+│   ├── models/               # User, Listing, PurchaseRequest, Order, Notification
+│   ├── routes/               # Express routers
+│   ├── sockets/              # socketHandler.js
+│   ├── .env.example
+│   ├── package.json
+│   └── server.js
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 7. Installation & Setup
+
+### Prerequisites
+- Node.js (v18+ recommended)
+- MongoDB Atlas account & connection string
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/SriMallikaArdhala/vana-veda-MERN.git
+cd vana-veda-MERN
+```
+
+### 2. Backend Setup (`server/`)
+```bash
+cd server
+npm install
+```
+Create `server/.env` (never commit this file) based on `server/.env.example`:
+```env
+PORT=5000
+MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/vanaveda?retryWrites=true&w=majority
+JWT_SECRET=replace_with_a_long_random_secret
+CLIENT_URL=http://localhost:5173
+```
+Run the backend:
+```bash
+npm run dev
+```
+
+### 3. Frontend Setup (`client/`)
+```bash
+cd ../client
+npm install
+```
+Optionally create `client/.env` from `client/.env.example`:
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
+```
+Run the frontend:
+```bash
+npm run dev
+```
+
+---
+
+## 8. API Overview
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Health check |
+| `POST` | `/api/auth/register` | Public | Register `buyer` or `supplier` |
+| `POST` | `/api/auth/login` | Public | Login and receive JWT |
+| `GET` | `/api/auth/me` | Protected | Current user profile |
+| `GET` | `/api/listings` | Public | Browse/search/filter approved listings |
+| `GET` | `/api/listings/mine` | Supplier | Supplier's own listings |
+| `POST` | `/api/listings` | Supplier | Create plant listing |
+| `PUT` | `/api/listings/:id` | Supplier | Update own listing |
+| `DELETE` | `/api/listings/:id` | Supplier / Admin | Delete listing |
+| `POST` | `/api/listings/:id/report` | Protected | Report a listing |
+| `POST` | `/api/requests` | Buyer | Send purchase request |
+| `GET` | `/api/requests/buyer` | Buyer | View sent requests |
+| `GET` | `/api/requests/supplier` | Supplier | View incoming requests |
+| `PUT` | `/api/requests/:id/respond` | Supplier | Accept (creates order) or reject request |
+| `GET` | `/api/orders/buyer` | Buyer | Buyer order history |
+| `GET` | `/api/orders/supplier` | Supplier | Supplier orders |
+| `PUT` | `/api/orders/:id/status` | Supplier | Advance order status |
+| `GET` | `/api/notifications` | Protected | Fetch user notifications |
+| `PUT` | `/api/notifications/read-all` | Protected | Mark notifications as read |
+| `GET` | `/api/admin/overview` | Admin | View all users and listings |
+| `PUT` | `/api/admin/listings/:id/approval` | Admin | Approve or reject listing |
+| `PUT` | `/api/admin/listings/:id/dismiss-report` | Admin | Dismiss reported flag |
+
+---
+
+## 9. Testing Results
+
+### Executed Checks
+- **Frontend Production Build (`npm run build` in `client/`):** Passed (`vite build` compiled 1,677 modules with 0 errors).
+- **Backend Syntax & Startup (`node server/server.js` + `GET /api/health`):** Passed (`VanaVeda server running on http://localhost:5000`, `/api/health` returned `200 OK`).
+
+### Postman & End-to-End Workflow Checklist (Run after adding `server/.env`)
+- [ ] Register Buyer & Supplier accounts, verify duplicate email returns `400`.
+- [ ] Login with invalid credentials returns `401`; verify Buyer cannot call `POST /api/listings` (`403`).
+- [ ] Supplier creates, edits, and deletes a listing.
+- [ ] Buyer searches/filters marketplace and sends a purchase request.
+- [ ] Supplier accepts request → verify `Order` is created and stock decreases.
+- [ ] Supplier updates order status (`Confirmed` → `Packed` → `Dispatched` → `Delivered`) → verify real-time notification arrives on Buyer's bell icon.
+- [ ] Admin approves/rejects listings and reviews reported listings.
+
+---
+
+## 10. Known Limitations
+- Image uploads currently accept external image URLs rather than binary file storage (no S3/Cloudinary in this MVP).
+- Online payments, GPS tracking, and real-time chat are intentionally out of scope for this fresher MVP.
+- Sample listings shown before database records are added are clearly labeled as **Demo Data**.
+
+---
+
+## 11. Code0 VS Code Extension Usage (To Be Completed Using Code0 in VS Code)
+
+> **Note:** Complete the 3–5 entries below using genuine prompts and outputs from the **Code0 VS Code extension** inside VS Code.
+
+### Activity 1
+- **Task:** *(e.g., Review Mongoose validation on PurchaseRequest)*
+- **Actual Code0 Prompt:** *(paste your exact prompt)*
+- **Suggestion Received:** *(summarize Code0's response)*
+- **What I Independently Verified:** *(what you tested/checked)*
+- **Changes Made:** *(what you updated)*
+- **Actual Result:** *(outcome)*
