@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import { AP_LOCATIONS } from '../utils/sampleData';
 
 export default function RegisterPage() {
@@ -14,13 +15,14 @@ export default function RegisterPage() {
     role: 'buyer',
     location: 'Anantapur, AP',
   });
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -29,18 +31,17 @@ export default function RegisterPage() {
       return;
     }
 
-    // Note: Ordinary users can only register as 'buyer' or 'supplier', never 'admin'.
-    login(
-      {
-        _id: 'demo-user',
-        name: form.name,
-        email: form.email,
-        role: form.role,
-        location: form.location,
-      },
-      'demo-token'
-    );
-    navigate(form.role === 'supplier' ? '/supplier' : '/buyer');
+    try {
+      setLoading(true);
+      // Backend also enforces that only 'buyer' or 'supplier' can self-register
+      const { data } = await api.post('/auth/register', form);
+      login(data.user, data.token);
+      navigate(data.user.role === 'supplier' ? '/supplier' : '/buyer');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -133,9 +134,10 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-semibold text-sm hover:bg-emerald-800 transition-colors cursor-pointer"
+            disabled={loading}
+            className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-semibold text-sm hover:bg-emerald-800 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            Register
+            {loading ? 'Creating account...' : 'Register'}
           </button>
         </form>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -8,10 +9,10 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rolePreview, setRolePreview] = useState('buyer');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -20,16 +21,19 @@ export default function LoginPage() {
       return;
     }
 
-    // Temporary frontend preview login until Milestone 3 connects JWT backend
-    const demoUser = {
-      _id: 'demo-user',
-      name: email.split('@')[0],
-      email,
-      role: rolePreview,
-      location: 'Anantapur, AP',
-    };
-    login(demoUser, 'demo-token');
-    navigate(rolePreview === 'supplier' ? '/supplier' : rolePreview === 'admin' ? '/admin' : '/buyer');
+    try {
+      setLoading(true);
+      const { data } = await api.post('/auth/login', { email, password });
+      login(data.user, data.token);
+
+      if (data.user.role === 'supplier') navigate('/supplier');
+      else if (data.user.role === 'admin') navigate('/admin');
+      else navigate('/buyer');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to sign in. Please check your credentials.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -70,26 +74,12 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Preview Role (UI Demo Mode)
-            </label>
-            <select
-              value={rolePreview}
-              onChange={(e) => setRolePreview(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            >
-              <option value="buyer">Buyer</option>
-              <option value="supplier">Supplier</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-semibold text-sm hover:bg-emerald-800 transition-colors cursor-pointer"
+            disabled={loading}
+            className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-semibold text-sm hover:bg-emerald-800 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            Sign In
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
