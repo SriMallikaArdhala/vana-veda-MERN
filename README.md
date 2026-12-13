@@ -1,5 +1,9 @@
 # VanaVeda – Medicinal Plant Marketplace (MERN Stack)
 
+![VanaVeda Homepage](docs/VanaVeda_home_Image.png)
+
+[📄 View Full Screenshots PDF](docs/VanaVeda-Images.pdf)
+
 **Frigga Cloud Labs Software Developer Intern Assessment**
 
 VanaVeda is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) marketplace connecting medicinal plant farmers, collectors, and wholesale suppliers in **Andhra Pradesh** directly with Ayurvedic businesses, medicine manufacturers, clinics, and small buyers.
