@@ -1,6 +1,7 @@
 # VanaVeda – Medicinal Plant Marketplace (MERN Stack)
 
 ![VanaVeda Homepage](docs/VanaVeda_home_Image.png)
+![VanaVeda Workplace](docs/image.png)
 
 [📄 View Full Screenshots PDF](./docs/VanaVeda_Images.pdf)
 
