@@ -1,3 +1,4 @@
+const path = require('path');
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
@@ -12,8 +13,8 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { initSocket } = require('./sockets/socketHandler');
 
-// Load environment variables from .env file
-dotenv.config();
+// Load environment variables from server/.env regardless of working directory
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 // Connect to MongoDB Atlas only when run directly
 if (require.main === module) {

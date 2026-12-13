@@ -1,8 +1,12 @@
+const path = require('path');
+const dns = require('dns');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 
-dotenv.config();
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /**
  * Securely creates the initial Admin user from environment variables.

@@ -1,4 +1,8 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
+
+// Use public DNS resolvers so mongodb+srv SRV lookups work on restrictive local DNS networks
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 const connectDB = async () => {
   const uri = process.env.MONGO_URI;

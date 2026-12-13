@@ -169,17 +169,22 @@ npm run dev
 ## 9. Testing Results
 
 ### Executed Checks
-- **Frontend Production Build (`npm run build` in `client/`):** Passed (`vite build` compiled 1,677 modules with 0 errors).
-- **Backend Syntax & Startup (`node server/server.js` + `GET /api/health`):** Passed (`VanaVeda server running on http://localhost:5000`, `/api/health` returned `200 OK`).
-
-### Postman & End-to-End Workflow Checklist (Run after adding `server/.env`)
-- [ ] Register Buyer & Supplier accounts, verify duplicate email returns `400`.
-- [ ] Login with invalid credentials returns `401`; verify Buyer cannot call `POST /api/listings` (`403`).
-- [ ] Supplier creates, edits, and deletes a listing.
-- [ ] Buyer searches/filters marketplace and sends a purchase request.
-- [ ] Supplier accepts request → verify `Order` is created and stock decreases.
-- [ ] Supplier updates order status (`Confirmed` → `Packed` → `Dispatched` → `Delivered`) → verify real-time notification arrives on Buyer's bell icon.
-- [ ] Admin approves/rejects listings and reviews reported listings.
+- **Frontend Production Build (`npm run build` in `client/`):** Passed (`vite build` compiled 1,679 modules with 0 errors).
+- **Live End-to-End API & MongoDB Atlas Tests (`http://localhost:5000`):** All 13 tested endpoints passed:
+  - `GET /api/health` → `200 OK` (`success: true`)
+  - `POST /api/auth/register` (supplier) → `201 Created` (`role: "supplier"`)
+  - `POST /api/auth/register` (attempt `role: "admin"`) → `201 Created` (forced to `role: "buyer"`)
+  - `POST /api/auth/register` (duplicate email) → `400 Bad Request` (`An account with this email already exists`)
+  - `POST /api/auth/login` (invalid password) → `401 Unauthorized` (`Invalid email or password`)
+  - `POST /api/listings` (supplier) → `201 Created` (`Ashwagandha`)
+  - `GET /api/listings?search=Ashwagandha` → `200 OK` (`count: 1`)
+  - `POST /api/requests` (buyer) → `201 Created` (`status: "pending"`)
+  - `PUT /api/requests/:id/respond` (`action: "accept"`) → `200 OK` (Order created with `status: "Confirmed"`)
+  - `PUT /api/orders/:id/status` (`status: "Packed"`) → `200 OK` (`status: "Packed"`)
+  - `GET /api/orders/buyer` → `200 OK` (`orders: 1`)
+  - `POST /api/listings` (as buyer) → `403 Forbidden` (`Access denied. Required role: supplier`)
+  - `GET /api/notifications` (buyer) → `200 OK` (`count: 2` saved notifications)
+- **Postman Collection:** Ready-to-import collection saved at `VanaVeda.postman_collection.json`.
 
 ---
 
