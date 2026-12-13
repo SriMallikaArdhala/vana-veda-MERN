@@ -30,7 +30,7 @@ export const SAMPLE_PLANTS = [
     location: 'Anantapur, AP',
     availability: 'In Stock',
     approvalStatus: 'approved',
-    imageUrl: '',
+    imageUrl: '/images/plants/ashwagandha.jpg',
     supplier: {
       _id: 'sup-demo-1',
       name: 'Ramesh Reddy Farms',
@@ -54,7 +54,7 @@ export const SAMPLE_PLANTS = [
     location: 'Chittoor, AP',
     availability: 'In Stock',
     approvalStatus: 'approved',
-    imageUrl: '',
+    imageUrl: '/images/plants/tulsi.jpg',
     supplier: {
       _id: 'sup-demo-2',
       name: 'Lakshmi Herbal Growers',
@@ -78,7 +78,7 @@ export const SAMPLE_PLANTS = [
     location: 'Guntur, AP',
     availability: 'In Stock',
     approvalStatus: 'approved',
-    imageUrl: '',
+    imageUrl: '/images/plants/turmeric.jpg',
     supplier: {
       _id: 'sup-demo-3',
       name: 'Sri Sai Medicinal Co-op',
@@ -102,7 +102,7 @@ export const SAMPLE_PLANTS = [
     location: 'Visakhapatnam, AP',
     availability: 'Limited',
     approvalStatus: 'approved',
-    imageUrl: '',
+    imageUrl: '/images/plants/amla.jpg',
     supplier: {
       _id: 'sup-demo-4',
       name: 'Araku Vanam Collectors',
@@ -126,7 +126,7 @@ export const SAMPLE_PLANTS = [
     location: 'East Godavari, AP',
     availability: 'In Stock',
     approvalStatus: 'approved',
-    imageUrl: '',
+    imageUrl: '/images/plants/brahmi.jpg',
     supplier: {
       _id: 'sup-demo-5',
       name: 'Godavari Herbals',

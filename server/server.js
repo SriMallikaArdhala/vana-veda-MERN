@@ -15,8 +15,10 @@ const { initSocket } = require('./sockets/socketHandler');
 // Load environment variables from .env file
 dotenv.config();
 
-// Connect to MongoDB Atlas
-connectDB();
+// Connect to MongoDB Atlas only when run directly
+if (require.main === module) {
+  connectDB();
+}
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -62,6 +64,10 @@ app.use('/api/admin', adminRoutes);
 
 const PORT = process.env.PORT || 5000;
 
-httpServer.listen(PORT, () => {
-  console.log(`VanaVeda server running on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  httpServer.listen(PORT, () => {
+    console.log(`VanaVeda server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { app, httpServer, io };

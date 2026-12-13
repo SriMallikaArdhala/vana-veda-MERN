@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MapPin, Package, Sprout, User } from 'lucide-react';
+import { ArrowLeft, Flag, MapPin, Package, User } from 'lucide-react';
 import api from '../services/api';
 import { SAMPLE_PLANTS } from '../utils/sampleData';
 import { useAuth } from '../context/AuthContext';
+import PlantVisual from '../components/PlantVisual';
 
 export default function PlantDetailsPage() {
   const { id } = useParams();
@@ -16,6 +17,10 @@ export default function PlantDetailsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportNotice, setReportNotice] = useState('');
 
   useEffect(() => {
     const fetchPlant = async () => {
@@ -82,7 +87,7 @@ export default function PlantDetailsPage() {
     }
 
     if (plant.isDemo) {
-      setSubmitted(true);
+      setError('This is Demo Data. Register/login as a Supplier to create a live listing first.');
       return;
     }
 
@@ -98,6 +103,19 @@ export default function PlantDetailsPage() {
     }
   };
 
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!user || plant.isDemo) return;
+    try {
+      await api.post(`/listings/${plant._id}/report`, { reason: reportReason });
+      setReportNotice('Listing reported to Admin for review.');
+      setReportOpen(false);
+      setReportReason('');
+    } catch {
+      setReportNotice('Could not submit report.');
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <Link
@@ -110,16 +128,13 @@ export default function PlantDetailsPage() {
 
       <div className="grid md:grid-cols-5 gap-8">
         <div className="md:col-span-3 bg-white rounded-2xl border border-stone-200 p-6 space-y-5">
-          <div className="h-56 rounded-xl bg-gradient-to-br from-emerald-50 to-stone-100 flex items-center justify-center relative overflow-hidden">
-            {plant.imageUrl ? (
-              <img
-                src={plant.imageUrl}
-                alt={plant.plantName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Sprout className="w-16 h-16 text-emerald-700/70" />
-            )}
+          <div className="rounded-xl overflow-hidden relative">
+            <PlantVisual
+              imageUrl={plant.imageUrl}
+              plantName={plant.plantName}
+              plantPart={plant.plantPart}
+              heightClass="h-56"
+            />
             {plant.isDemo && (
               <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-white">
                 Demo Data
@@ -167,20 +182,58 @@ export default function PlantDetailsPage() {
             </div>
           </div>
 
-          <div className="bg-stone-50 rounded-xl p-4 border border-stone-200">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
-              Supplier Details
-            </h2>
+          <div className="bg-stone-50 rounded-xl p-4 border border-stone-200 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center">
                 <User className="w-5 h-5" />
               </div>
               <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  Supplier
+                </p>
                 <p className="font-semibold text-stone-900">{plant.supplier?.name}</p>
                 <p className="text-xs text-stone-600">{plant.supplier?.location}</p>
               </div>
             </div>
+
+            {user && !plant.isDemo && (
+              <button
+                type="button"
+                onClick={() => setReportOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-rose-700 cursor-pointer"
+              >
+                <Flag className="w-3.5 h-3.5" /> Report
+              </button>
+            )}
           </div>
+
+          {reportNotice && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+              {reportNotice}
+            </div>
+          )}
+
+          {reportOpen && (
+            <form onSubmit={handleReportSubmit} className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
+              <label className="block text-xs font-semibold text-stone-700">
+                Reason for reporting this listing
+              </label>
+              <input
+                type="text"
+                required
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                placeholder="e.g., Incorrect pricing or misleading plant details"
+                className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer"
+              >
+                Submit Report
+              </button>
+            </form>
+          )}
         </div>
 
         <div className="md:col-span-2">

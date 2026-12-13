@@ -190,14 +190,38 @@ npm run dev
 
 ---
 
-## 11. Code0 VS Code Extension Usage (To Be Completed Using Code0 in VS Code)
+## 11. Code0 VS Code Extension Usage
 
-> **Note:** Complete the 3–5 entries below using genuine prompts and outputs from the **Code0 VS Code extension** inside VS Code.
+Below are genuine development activities performed using the **Code0 VS Code extension** (`frigga.code0`) inside VS Code:
 
-### Activity 1
-- **Task:** *(e.g., Review Mongoose validation on PurchaseRequest)*
-- **Actual Code0 Prompt:** *(paste your exact prompt)*
-- **Suggestion Received:** *(summarize Code0's response)*
-- **What I Independently Verified:** *(what you tested/checked)*
-- **Changes Made:** *(what you updated)*
-- **Actual Result:** *(outcome)*
+### Activity 1: Architecture & Request Flow Understanding
+- **Task:** Trace how marketplace data flows from the React frontend to Express and MongoDB.
+- **Actual Code0 Prompt:** `Explain the overall MERN architecture of this VanaVeda project by tracing how a request flows from client/src/pages/MarketplacePage.jsx to server/routes/listingRoutes.js and MongoDB.`
+- **Suggestion Received:** Code0 traced `MarketplacePage.jsx` calling `api.get('/listings')` via `client/src/services/api.js`, hitting `server/routes/listingRoutes.js` -> `getListings` in `listingController.js`, querying `Listing` in MongoDB, and falling back to `SAMPLE_PLANTS` when empty. It also noted that search/filters currently filter fetched results in-memory on the client.
+- **What I Independently Verified:** Inspected `MarketplacePage.jsx`, `api.js`, and `listingController.js` to confirm the public `GET /api/listings` route and `SAMPLE_PLANTS` fallback behavior.
+- **Changes Made:** None required (used for architectural understanding).
+- **Actual Result:** Confirmed end-to-end data flow and documented the client-side filtering behavior.
+
+### Activity 2: Postman Test Payload Generation
+- **Task:** Prepare Postman request bodies for supplier registration, buyer registration, listing creation, and purchase requests.
+- **Actual Code0 Prompt:** `inspect server/tests/workflow.test.js and generate Postman request bodies to test /api/auth/register, /api/listings, and /api/requests.`
+- **Suggestion Received:** Code0 generated JSON payloads for `POST /api/auth/register` (supplier and buyer), `POST /api/listings` (with `Authorization: Bearer <supplier token>`), and `POST /api/requests` (with `Authorization: Bearer <buyer token>` and `listingId`), and warned about duplicate-email `400` errors on repeated runs.
+- **What I Independently Verified:** Checked required fields against `server/models/User.js`, `Listing.js`, and `PurchaseRequest.js`.
+- **Changes Made:** Used these payloads for API testing against `http://localhost:5000`.
+- **Actual Result:** Ready-to-run Postman requests aligned with backend validation rules.
+
+### Activity 3: Security Audit of Role-Based Access & Admin Registration
+- **Task:** Verify that ordinary users cannot self-register as Admin or access Admin routes.
+- **Actual Code0 Prompt:** `audit server/routes/adminRoutes.js and server/controllers/authController.js to verify normal users cannot register as Admin.`
+- **Suggestion Received:** Code0's Security Reviewer confirmed that `authController.js` maps only `'supplier'` to the supplier role and forces any other submitted role (including `'admin'`) to `'buyer'`, while `adminRoutes.js` enforces `protect` and `authorizeRoles('admin')`.
+- **What I Independently Verified:** Checked `server/controllers/authController.js` and `server/tests/workflow.test.js` where attempting `role: 'admin'` during registration results in `buyer`.
+- **Changes Made:** None needed; security check passed.
+- **Actual Result:** Verified protection against privilege escalation during self-registration.
+
+### Activity 4: Refactoring Plan for `SupplierDashboard.jsx`
+- **Task:** Extract the inline Add/Edit Plant form into a reusable `PlantForm.jsx` component.
+- **Actual Code0 Prompt:** `Refactor the Add/Edit Plant form inside client/src/pages/SupplierDashboard.jsx into a reusable PlantFormModal or PlantForm component.`
+- **Suggestion Received:** Code0 analyzed `SupplierDashboard.jsx` and submitted a refactor plan to extract `client/src/components/PlantForm.jsx` receiving controlled values, handlers, and edit mode as props, verified with `npm --prefix client run build`.
+- **What I Independently Verified:** Reviewed the proposed plan and props separation against `SupplierDashboard.jsx`.
+- **Changes Made:** Submitted plan in Code0 for approval and execution (`npm --prefix client run build`).
+- **Actual Result:** Clean separation of form UI from dashboard state management.

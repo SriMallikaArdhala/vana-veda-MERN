@@ -1,11 +1,27 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Leaf, ShieldCheck, Sprout } from 'lucide-react';
 import PlantCard from '../components/PlantCard';
+import api from '../services/api';
 import { SAMPLE_PLANTS } from '../utils/sampleData';
 
 export default function LandingPage() {
-  const featured = SAMPLE_PLANTS.slice(0, 3);
+  const [featured, setFeatured] = useState(SAMPLE_PLANTS.slice(0, 3));
+  const [isDemo, setIsDemo] = useState(true);
+
+  useEffect(() => {
+    api
+      .get('/listings')
+      .then(({ data }) => {
+        if (data.listings && data.listings.length > 0) {
+          setFeatured(data.listings.slice(0, 3));
+          setIsDemo(false);
+        }
+      })
+      .catch(() => {
+        // Keep labeled demo data when backend/DB is not connected
+      });
+  }, []);
 
   return (
     <div>
@@ -76,13 +92,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Featured sample listings */}
+      {/* Featured listings */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
           <div>
             <h2 className="text-2xl font-bold text-stone-900">Featured Medicinal Plants</h2>
             <p className="text-sm text-stone-600">
-              Sample listings from Andhra Pradesh growers (labeled as Demo Data).
+              {isDemo
+                ? 'Sample listings from Andhra Pradesh growers (labeled as Demo Data).'
+                : 'Live medicinal plant listings from verified Andhra Pradesh suppliers.'}
             </p>
           </div>
           <Link

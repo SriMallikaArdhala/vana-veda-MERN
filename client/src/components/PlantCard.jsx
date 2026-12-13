@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Package, Sprout } from 'lucide-react';
+import { MapPin, Package } from 'lucide-react';
+import PlantVisual from './PlantVisual';
 
 export default function PlantCard({ plant }) {
   const availabilityColors = {
@@ -11,20 +12,13 @@ export default function PlantCard({ plant }) {
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
-      {/* Image or clean botanical placeholder */}
-      <div className="relative h-44 bg-gradient-to-br from-emerald-50 to-stone-100 flex items-center justify-center">
-        {plant.imageUrl ? (
-          <img
-            src={plant.imageUrl}
-            alt={plant.plantName}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="flex flex-col items-center text-emerald-700/70">
-            <Sprout className="w-12 h-12 mb-1" />
-            <span className="text-xs font-medium">{plant.plantPart}</span>
-          </div>
-        )}
+      <div className="relative">
+        <PlantVisual
+          imageUrl={plant.imageUrl}
+          plantName={plant.plantName}
+          plantPart={plant.plantPart}
+          heightClass="h-44"
+        />
 
         <div className="absolute top-3 left-3 flex gap-1.5">
           <span

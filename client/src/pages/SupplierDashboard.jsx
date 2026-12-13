@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { AP_LOCATIONS, PLANT_PARTS } from '../utils/sampleData';
+import { AP_LOCATIONS } from '../utils/sampleData';
+import PlantForm from '../components/PlantForm';
 
 const EMPTY_FORM = {
   plantName: '',
@@ -33,6 +34,7 @@ export default function SupplierDashboard() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
 
   const loadDashboard = async () => {
@@ -60,6 +62,7 @@ export default function SupplierDashboard() {
   const handleSave = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     try {
       const payload = {
         ...form,
@@ -71,9 +74,11 @@ export default function SupplierDashboard() {
       if (editingId) {
         const { data } = await api.put(`/listings/${editingId}`, payload);
         setListings((prev) => prev.map((item) => (item._id === editingId ? data.listing : item)));
+        setSuccess('Plant listing updated successfully.');
       } else {
         const { data } = await api.post('/listings', payload);
         setListings((prev) => [data.listing, ...prev]);
+        setSuccess('Plant listing added to the marketplace.');
       }
 
       setShowForm(false);
@@ -159,169 +164,21 @@ export default function SupplierDashboard() {
         </div>
       )}
 
+      {success && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+          {success}
+        </div>
+      )}
+
       {showForm && (
-        <form
+        <PlantForm
+          form={form}
+          onFieldChange={(field, value) =>
+            setForm((currentForm) => ({ ...currentForm, [field]: value }))
+          }
           onSubmit={handleSave}
-          className="bg-white rounded-2xl border border-stone-200 p-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Plant Name *</label>
-            <input
-              type="text"
-              required
-              value={form.plantName}
-              onChange={(e) => setForm({ ...form, plantName: e.target.value })}
-              placeholder="e.g., Ashwagandha"
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Botanical Name (Optional)
-            </label>
-            <input
-              type="text"
-              value={form.botanicalName}
-              onChange={(e) => setForm({ ...form, botanicalName: e.target.value })}
-              placeholder="e.g., Withania somnifera"
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Plant Part *</label>
-            <select
-              value={form.plantPart}
-              onChange={(e) => setForm({ ...form, plantPart: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
-            >
-              {PLANT_PARTS.map((part) => (
-                <option key={part} value={part}>
-                  {part}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Fresh or Dried *
-            </label>
-            <select
-              value={form.condition}
-              onChange={(e) => setForm({ ...form, condition: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
-            >
-              <option value="Dried">Dried</option>
-              <option value="Fresh">Fresh</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Available Quantity (kg) *
-            </label>
-            <input
-              type="number"
-              min="0"
-              required
-              value={form.availableQuantity}
-              onChange={(e) => setForm({ ...form, availableQuantity: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Price per kg (₹) *
-            </label>
-            <input
-              type="number"
-              min="1"
-              required
-              value={form.pricePerUnit}
-              onChange={(e) => setForm({ ...form, pricePerUnit: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Minimum Order Qty (kg) *
-            </label>
-            <input
-              type="number"
-              min="1"
-              required
-              value={form.minOrderQuantity}
-              onChange={(e) => setForm({ ...form, minOrderQuantity: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Location *</label>
-            <select
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
-            >
-              {AP_LOCATIONS.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Availability</label>
-            <select
-              value={form.availability}
-              onChange={(e) => setForm({ ...form, availability: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
-            >
-              <option value="In Stock">In Stock</option>
-              <option value="Limited">Limited</option>
-              <option value="Out of Stock">Out of Stock</option>
-            </select>
-          </div>
-
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Image URL (Optional)
-            </label>
-            <input
-              type="url"
-              value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-              placeholder="https://example.com/plant.jpg"
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Description *</label>
-            <textarea
-              rows="2"
-              required
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Harvest method, drying process, packing details..."
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 cursor-pointer"
-            >
-              {editingId ? 'Update Listing' : 'Save Listing'}
-            </button>
-          </div>
-        </form>
+          isEditing={Boolean(editingId)}
+        />
       )}
 
       {/* Own Listings */}
