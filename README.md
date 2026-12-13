@@ -2,7 +2,7 @@
 
 ![VanaVeda Homepage](docs/VanaVeda_home_Image.png)
 
-[📄 View Full Screenshots PDF](docs/VanaVeda-Images.pdf)
+[📄 View Full Screenshots PDF](./docs/VanaVeda_Images.pdf)
 
 **Frigga Cloud Labs Software Developer Intern Assessment**
 
